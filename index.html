@@ -511,8 +511,8 @@
             <div class="lg-bg" id="lg-bg"></div>
             <svg class="lg-edge" id="lg-edge" aria-hidden="true"><polygon id="lg-edge-p" points=""/></svg>
             <div class="lg-tabs" id="lg-base">
-                <button onclick="switchTab('tabla')" id="tab-btn-tabla" aria-label="Tabla"><svg viewBox="2.5 2.5 19 19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg><span>Tabla</span></button>
                 <button onclick="switchTab('partidos')" id="tab-btn-partidos" aria-label="Partidos"><svg viewBox="2.5 2.5 19 19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg><span>Partidos</span></button>
+                <button onclick="switchTab('tabla')" id="tab-btn-tabla" aria-label="Tabla"><svg viewBox="2.5 2.5 19 19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg><span>Tabla</span></button>
                 <button onclick="switchTab('copas')" id="tab-btn-copas" aria-label="Copas"><svg viewBox="2.5 2.5 19 19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v6a5 5 0 01-10 0V4z"/><path d="M7 6.2H5.6a2.2 2.2 0 000 4.6H7M17 6.2h1.4a2.2 2.2 0 010 4.6H17"/><path d="M12 15v4.2M8.4 20h7.2"/></svg><span>Copas</span></button>
                 <!-- Respaldo del ícono anterior de Club (reemplazar el <img> por esto si no te gusta):
 <svg viewBox="363 975 768 759" fill="currentColor" stroke="none" aria-hidden="true"><path d="M393 1005H708V1137H645V1485A70 70 0 0 0 715 1554H798A70 70 0 0 0 868 1485V1137H805V1005H1121V1135H1054V1537L888 1704H625L459 1537V1135H393Z"/></svg>
@@ -1968,6 +1968,12 @@
             { name: 'X Chuncho Datos', url: 'https://x.com/chuncho_datos',
               color: 'text-sky-300 bg-sky-500/15',
               icon: '<path fill="currentColor" stroke="none" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>' },
+            { name: 'X Dinablux', url: 'https://x.com/dinablux',
+              color: 'text-sky-300 bg-sky-500/15',
+              icon: '<path fill="currentColor" stroke="none" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>' },
+            { name: 'X Nagato Azul', url: 'https://x.com/nagatoazul',
+              color: 'text-sky-300 bg-sky-500/15',
+              icon: '<path fill="currentColor" stroke="none" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>' },
         ];
 
         function renderLinks() {
@@ -2435,7 +2441,7 @@
         async function initApp() {
             try {
                 await loadData();
-                switchTab('tabla');
+                switchTab('partidos');
                 startAutoRefresh();
             } catch (err) {
                 console.error('[Mi UChile] Error al inicializar:', err);
