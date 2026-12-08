@@ -479,7 +479,7 @@
         </div>
         <div class="flex items-center space-x-2">
             <span class="hdr-badge whitespace-nowrap inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-400 border border-blue-500/30">
-                <span class="w-1.5 h-1.5 rounded-full bg-blue-400 mr-1.5 animate-pulse"></span> Primera 2026
+                <span class="w-1.5 h-1.5 rounded-full bg-blue-400 mr-1.5 animate-pulse"></span> Primera <span class="season-year">2026</span>
             </span>
         </div>
     </header>
@@ -956,6 +956,8 @@
 
         // Alias: mientras data.json no carga, usamos FALLBACK_DATA
         function getData() { return appData || FALLBACK_DATA; }
+        function seasonYear() { const m = getData().meta; return String((m && m.temporada) || new Date().getFullYear()); }
+        function applySeasonLabels() { document.querySelectorAll('.season-year').forEach(el => { el.textContent = seasonYear(); }); }
 
         // Render Functions for Views
         const SHORT_NAMES = {
@@ -1050,7 +1052,7 @@
                                 <option>Liga de Primera</option>
                             </select>
                             <select class="bg-slate-800/80 text-xs font-semibold text-blue-400 border border-blue-500/30 rounded-xl px-3 py-1.5 focus:outline-none pressable">
-                                <option>Temporada 2026</option>
+                                <option>Temporada ${seasonYear()}</option>
                             </select>
                         </div>
                     </div>
@@ -1094,7 +1096,7 @@
 
         function renderMatches() {
             const d = getData();
-            const next = d.liga.next_match || { home_code: 'UCH', away_code: '', home_name: 'U. de Chile', away_name: 'Por definir', time: '—', venue: 'Sin partidos programados', status: 'SIN PARTIDOS', competition: 'Liga de Primera 2026' };
+            const next = d.liga.next_match || { home_code: 'UCH', away_code: '', home_name: 'U. de Chile', away_name: 'Por definir', time: '—', venue: 'Sin partidos programados', status: 'SIN PARTIDOS', competition: 'Liga de Primera ' + seasonYear() };
             const results = d.liga.recent_results;
             return `
                 <div class="tab-content space-y-4">
@@ -1151,7 +1153,7 @@
                                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                                 ${next.live ? 'En juego ahora' : (next.status === 'TERMINADO' ? 'Partido finalizado' : (next.status === 'SIN PARTIDOS' ? 'Sin fecha por ahora' : 'Partido confirmado'))}
                             </span>
-                            <a href="https://www.google.com/search?q=${encodeURIComponent(next.home_name + ' vs ' + next.away_name + ' 2026')}" target="_blank" class="px-3 py-1 rounded-xl bg-white/20 hover:bg-white/30 font-semibold text-white transition-all flex items-center">
+                            <a href="https://www.google.com/search?q=${encodeURIComponent(next.home_name + ' vs ' + next.away_name + ' ' + new Date().getFullYear())}" target="_blank" class="px-3 py-1 rounded-xl bg-white/20 hover:bg-white/30 font-semibold text-white transition-all flex items-center">
                                 Buscar noticias en Google
                                 <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
                             </a>
@@ -1206,7 +1208,7 @@
             return `
                 <div class="tab-content space-y-4">
                     <div class="glass-panel p-4 rounded-3xl" style="--i:0">
-                        <h2 class="text-xl font-bold text-white">Plantel Oficial 2026</h2>
+                        <h2 class="text-xl font-bold text-white">Plantel Oficial</h2>
                         <p class="text-xs text-gray-400">Club Universidad de Chile</p>
                     </div>
 
@@ -1248,7 +1250,7 @@
             return `
                 <div class="tab-content space-y-4">
                     <div class="glass-panel p-4 rounded-3xl" style="--i:0">
-                        <span class="text-xs uppercase tracking-widest text-blue-400 font-semibold">Competiciones 2026</span>
+                        <span class="text-xs uppercase tracking-widest text-blue-400 font-semibold">Competiciones ${seasonYear()}</span>
                         <h2 class="text-xl font-bold text-white mt-1">Copas Nacionales e Internacionales</h2>
                     </div>
 
@@ -1278,7 +1280,7 @@
         function renderCopaChile() {
             setTimeout(loadCopaChile, 0);
             return `<div class="glass-panel p-4 rounded-3xl space-y-3">
-                <div class="flex items-center justify-between"><h3 class="text-lg font-bold text-white">Copa Chile 2026</h3>
+                <div class="flex items-center justify-between"><h3 class="text-lg font-bold text-white">Copa Chile ${new Date().getFullYear()}</h3>
                 <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">ESPN</span></div>
                 <div id="copachile-box"><p class="text-xs text-gray-400">Cargando partidos…</p></div></div>`;
         }
@@ -1457,6 +1459,35 @@
         }
 
         function renderSupercopa(c) {
+            const pen = (f, k) => (f && f[k] != null) ? ` (${f[k]})` : '';
+            const camp = c.campeon ? `
+                    <h4 class="text-xs font-bold text-uchile-gold uppercase tracking-wider mt-2">Campeón</h4>
+                    <div class="p-3 rounded-2xl glass-panel-highlight flex items-center space-x-3">
+                        <img src="${logoFor(c.campeon.code)}" alt="" class="w-12 h-12 object-contain" onerror="this.style.display='none'"/>
+                        <div>
+                            <p class="text-base font-black text-white">${c.campeon.name}</p>
+                            <p class="text-xs text-uchile-gold font-semibold">🏆 ${c.nombre}</p>
+                        </div>
+                    </div>` : `<p class="text-xs text-gray-400 mt-2">Aún sin campeón.</p>`;
+            const semis = (c.semifinales && c.semifinales.length) ? `
+                    <h4 class="text-xs font-bold text-blue-400 uppercase tracking-wider mt-2">Semifinales</h4>
+                    <div class="space-y-2">
+                        ${c.semifinales.map(f => renderFixtureRow({...f, jugado: true})).join('')}
+                    </div>` : '';
+            const fin = c.final ? `
+                    <h4 class="text-xs font-bold text-uchile-gold uppercase tracking-wider mt-2">Final</h4>
+                    <div class="pressable flex items-center justify-between p-3 rounded-2xl bg-slate-800/50 border border-uchile-gold/30">
+                        <span class="text-xs text-gray-400 w-24">Final</span>
+                        <div class="flex items-center space-x-2.5">
+                            <img src="${logoFor(c.final.hCode)}" alt="" class="w-6 h-6 object-contain shrink-0" onerror="this.style.display='none'"/>
+                            <span class="text-xs font-semibold text-white">${c.final.home}</span>
+                            <span class="px-2.5 py-0.5 rounded-lg bg-black/40 font-mono font-bold text-sm border border-white/10 text-emerald-400">0${pen(c.final, 'hPen')}</span>
+                            <span class="text-xs text-gray-400">—</span>
+                            <span class="px-2.5 py-0.5 rounded-lg bg-black/40 font-mono font-bold text-sm border border-white/10 text-red-400">0${pen(c.final, 'aPen')}</span>
+                            <span class="text-xs font-semibold text-white">${c.final.away}</span>
+                            <img src="${logoFor(c.final.aCode)}" alt="" class="w-6 h-6 object-contain shrink-0" onerror="this.style.display='none'"/>
+                        </div>
+                    </div>` : '';
             return `
                 <div class="glass-panel p-4 rounded-3xl space-y-3">
                     <div class="flex items-center justify-between">
@@ -1464,31 +1495,7 @@
                         <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">${c.estado}</span>
                     </div>
                     <p class="text-xs text-gray-400">${c.descripcion}</p>
-                    <h4 class="text-xs font-bold text-uchile-gold uppercase tracking-wider mt-2">Campeón</h4>
-                    <div class="p-3 rounded-2xl glass-panel-highlight flex items-center space-x-3">
-                        <img src="${logoFor(c.campeon.code)}" alt="" class="w-12 h-12 object-contain" onerror="this.style.display='none'"/>
-                        <div>
-                            <p class="text-base font-black text-white">${c.campeon.name}</p>
-                            <p class="text-xs text-uchile-gold font-semibold">🏆 Campeón Supercopa 2026</p>
-                        </div>
-                    </div>
-                    <h4 class="text-xs font-bold text-blue-400 uppercase tracking-wider mt-2">Semifinales</h4>
-                    <div class="space-y-2">
-                        ${c.semifinales.map(f => renderFixtureRow({...f, jugado: true})).join('')}
-                    </div>
-                    <h4 class="text-xs font-bold text-uchile-gold uppercase tracking-wider mt-2">Final</h4>
-                    <div class="pressable flex items-center justify-between p-3 rounded-2xl bg-slate-800/50 border border-uchile-gold/30">
-                        <span class="text-xs text-gray-400 w-24">Final</span>
-                        <div class="flex items-center space-x-2.5">
-                            <img src="${logoFor(c.final.hCode)}" alt="" class="w-6 h-6 object-contain shrink-0" onerror="this.style.display='none'"/>
-                            <span class="text-xs font-semibold text-white">${c.final.home}</span>
-                            <span class="px-2.5 py-0.5 rounded-lg bg-black/40 font-mono font-bold text-sm border border-white/10 text-emerald-400">0 (8)</span>
-                            <span class="text-xs text-gray-400">—</span>
-                            <span class="px-2.5 py-0.5 rounded-lg bg-black/40 font-mono font-bold text-sm border border-white/10 text-red-400">0 (7)</span>
-                            <span class="text-xs font-semibold text-white">${c.final.away}</span>
-                            <img src="${logoFor(c.final.aCode)}" alt="" class="w-6 h-6 object-contain shrink-0" onerror="this.style.display='none'"/>
-                        </div>
-                    </div>
+                    ${camp}${semis}${fin}
                 </div>
             `;
         }
@@ -1502,7 +1509,7 @@
                 <div class="tab-content space-y-4">
                     <div class="glass-panel p-4 rounded-3xl" style="--i:0">
                         <span class="text-xs uppercase tracking-widest text-blue-400 font-semibold">Estadísticas</span>
-                        <h2 class="text-xl font-bold text-white mt-1">Líderes individuales 2026</h2>
+                        <h2 class="text-xl font-bold text-white mt-1">Líderes individuales ${seasonYear()}</h2>
                     </div>
 
                     ${renderStatTable({
@@ -1550,7 +1557,7 @@
                     <div class="glass-panel p-3 rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] text-gray-500" style="--i:4">
                         <div class="flex items-center gap-2">
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            <span>Datos: Wikipedia (CC BY-SA) — Liga de Primera 2026</span>
+                            <span>Datos: Wikipedia (CC BY-SA) — Liga de Primera ${seasonYear()}</span>
                         </div>
                         ${getData().meta && getData().meta.ultima_actualizacion ? `
                             <span class="text-gray-600">Actualizado: ${new Date(getData().meta.ultima_actualizacion).toLocaleString('es-CL')}</span>
@@ -2197,7 +2204,7 @@
                     home_name: CODE_NAMES[pick.hc] || pick.hc, away_name: CODE_NAMES[pick.ac] || pick.ac,
                     time: fmtClock(pick.date), day: fmtDay(pick.date), venue: pick.venue || 'Estadio por confirmar',
                     status: live ? 'EN VIVO' : (today ? 'HOY' : 'PRÓXIMO PARTIDO'),
-                    competition: pick.league || 'Liga de Primera 2026',
+                    competition: pick.league || ('Liga de Primera ' + seasonYear()),
                     live, hScore: pick.hs, aScore: pick.as, clock: pick.clock || pick.detail,
                     period: pick.period || null, goals: pick.goals || [],
                     pollLg: pick.lg || 'chi.1', kickoff: pick.date ? pick.date.getTime() : null
@@ -2374,6 +2381,7 @@
                 merged.meta = Object.assign({}, merged.meta || {}, { fuente: 'ESPN (en vivo) + Wikipedia' });
             }
             appData = merged;
+            applySeasonLabels();
             console.log('[Mi UChile] datos', { liveStatus, jsonOk: !!base });
         }
 
