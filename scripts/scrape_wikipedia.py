@@ -197,13 +197,13 @@ def parse_standings(wikitext):
 # (Los datos están en [[Anexo:Estadísticas de la Liga de Primera 2026]]
 # bajo secciones "Máximos goleadores" y "Máximos asistentes")
 # ============================================================
-def parse_estadisticas(wikitext):
+def parse_estadisticas(wikitext, season):
     """Fetch the Anexo page and extract goleadores + asistencias tables."""
     stats = {"goleadores": [], "asistencias": [], "vallas_invictas": []}
 
     # The main page only references the Anexo via {{Extracto|...}} — we need
     # to fetch it directly.
-    anexo_wt = get_wikitext("Anexo:Estadísticas de la Liga de Primera 2026")
+    anexo_wt = get_wikitext(f"Anexo:Estadísticas de la Liga de Primera {season}")
     if not anexo_wt:
         return stats
 
@@ -340,7 +340,7 @@ def parse_stat_table(wikitext, section_title, value_field):
 # (Wikipedia article structure: sections 8 Serie Pre-Libertadores,
 # 9 Copa Libertadores, 10 Copa Sudamericana, 11 Supercopa de Chile)
 # ============================================================
-def build_competiciones(standings, wikitext):
+def build_competiciones(standings, wikitext, season):
     """Use the qualification notes from the standings to build the
     competiciones data, plus extract section text from Wikipedia."""
 
@@ -390,43 +390,71 @@ def build_competiciones(standings, wikitext):
 
     return {
         "prelibertadores": {
-            "nombre": "Serie Pre-Libertadores 2026",
+            "nombre": f"Serie Pre-Libertadores {season}",
             "descripcion": pre_lib_desc or "Mini-torneo que define los cupos chilenos a la Copa Libertadores.",
             "equipos": pre_lib,
             "fixtures": pre_lib_fixtures,
             "estado": "Por disputarse",
         },
         "libertadores": {
-            "nombre": "Copa Libertadores 2027",
+            "nombre": f"Copa Libertadores {season + 1}",
             "descripcion": lib_desc or "Torneo continental más importante. Chile tiene cupos según la posición final en la Liga de Primera.",
             "equipos_chilenos": libertadores,
             "estado": "Próxima edición — clasificando",
             "fase_actual": "Clasificación",
         },
         "sudamericana": {
-            "nombre": "Copa Sudamericana 2027",
+            "nombre": f"Copa Sudamericana {season + 1}",
             "descripcion": sud_desc or "Segundo torneo continental. Chile tiene 4 cupos.",
             "equipos_chilenos": sudamericana,
             "estado": "Próxima edición — clasificando",
             "fase_actual": "Clasificación",
         },
-        "supercopa": {
-            "nombre": "Supercopa de Chile 2026",
-            "descripcion": super_desc or "Torneo entre los finalistas de la Liga de Primera y la Copa Chile del año anterior.",
-            "campeon": {"name": "Coquimbo Unido", "code": "COQ"},
-            "subcampeon": {"name": "Universidad Católica", "code": "UC"},
-            "semifinales": [
-                {"home": "Huachipato", "hCode": "HUA", "hScore": 2,
-                 "away": "U. Católica", "aCode": "UC", "aScore": 4, "ganador": "UC"},
-                {"home": "Coquimbo Unido", "hCode": "COQ", "hScore": 3,
-                 "away": "Deportes Limache", "aCode": "LIM", "aScore": 2, "ganador": "COQ"},
-            ],
-            "final": {"home": "Coquimbo Unido", "hCode": "COQ",
-                      "away": "U. Católica", "aCode": "UC",
-                      "hPen": 8, "aPen": 7, "ganador": "COQ"},
-            "estado": "Finalizado — Campeón: Coquimbo Unido",
-        },
+        "supercopa": build_supercopa(season, super_desc),
     }
+
+
+# Supercopa: datos conocidos (respaldo) + intento automático desde Wikipedia para otros años.
+SUPERCOPA_CONOCIDA = {
+    2026: {
+        "campeon": {"name": "Coquimbo Unido", "code": "COQ"},
+        "subcampeon": {"name": "Universidad Católica", "code": "UC"},
+        "semifinales": [
+            {"home": "Huachipato", "hCode": "HUA", "hScore": 2, "away": "U. Católica", "aCode": "UC", "aScore": 4, "ganador": "UC"},
+            {"home": "Coquimbo Unido", "hCode": "COQ", "hScore": 3, "away": "Deportes Limache", "aCode": "LIM", "aScore": 2, "ganador": "COQ"},
+        ],
+        "final": {"home": "Coquimbo Unido", "hCode": "COQ", "away": "U. Católica", "aCode": "UC", "hPen": 8, "aPen": 7, "ganador": "COQ"},
+    },
+}
+
+
+def build_supercopa(season, desc):
+    base = {
+        "nombre": f"Supercopa de Chile {season}",
+        "descripcion": desc or "Torneo entre los mejores de la Liga de Primera y la Copa Chile del año anterior.",
+        "campeon": None, "subcampeon": None, "semifinales": [], "final": None,
+        "estado": "Por disputarse",
+    }
+    known = SUPERCOPA_CONOCIDA.get(season)
+    if known:
+        base.update(known)
+        base["estado"] = f"Finalizado — Campeón: {known['campeon']['name']}"
+        return base
+    # Otros años: se intenta leer campeón/subcampeón de la ficha de Wikipedia
+    try:
+        wt = get_wikitext(f"Supercopa de Chile {season}")
+        def pick(field):
+            m = re.search(rf"\|\s*{field}\s*=\s*(?:\{{\{{[^}}]*\}}\}}\s*)?\[\[(?:[^\|\]]*\|)?([^\]]*)\]\]", wt, flags=re.I)
+            return m.group(1).strip() if m else None
+        champ, sub = pick("campeón"), pick("subcampeón")
+        if champ:
+            base["campeon"] = {"name": champ, "code": code_for(champ)}
+            base["estado"] = f"Finalizado — Campeón: {champ}"
+        if sub:
+            base["subcampeon"] = {"name": sub, "code": code_for(sub)}
+    except Exception as e:
+        print(f"[scraper] Supercopa {season}: sin datos ({e})", file=sys.stderr)
+    return base
 
 
 def extract_section_paragraph(wikitext, section_title):
@@ -500,20 +528,36 @@ def extract_results(wikitext):
 # ============================================================
 # Main
 # ============================================================
+def pick_season():
+    """Elige la temporada: la del año actual (hora de Chile) si su página ya existe y tiene partidos
+    jugados; si no, la anterior. Así el 1 de enero la app sigue mostrando la temporada que terminó
+    y cambia sola a la nueva cuando se juegue la primera fecha."""
+    try:
+        from zoneinfo import ZoneInfo
+        year = datetime.now(ZoneInfo("America/Santiago")).year
+    except Exception:
+        year = datetime.now(timezone.utc).year
+    for y in (year, year - 1):
+        try:
+            wt = get_wikitext(f"Liga de Primera {y}")
+        except Exception as e:
+            print(f"[scraper] {y}: no se pudo leer ({e})", file=sys.stderr)
+            continue
+        st = parse_standings(wt) if wt else []
+        if st and sum(t["pj"] for t in st) > 0:
+            return y, wt, st
+        print(f"[scraper] {y}: sin tabla con partidos todavía, pruebo el año anterior", flush=True)
+    return None, "", []
+
+
 def main():
-    print("[scraper] Fetching Wikipedia: Liga de Primera 2026 ...", flush=True)
-    wt = get_wikitext("Liga de Primera 2026")
-    if not wt:
-        print("[scraper] ERROR: no se pudo obtener wikitext", file=sys.stderr)
+    season, wt, standings = pick_season()
+    if not season:
+        print("[scraper] ERROR: no se pudo obtener la tabla de ningún año", file=sys.stderr)
         sys.exit(1)
-    print(f"[scraper] Wikitext length: {len(wt)} chars", flush=True)
+    print(f"[scraper] Temporada: {season} · Wikitext {len(wt)} chars · Standings: {len(standings)} equipos", flush=True)
 
-    standings = parse_standings(wt)
-    print(f"[scraper] Standings: {len(standings)} equipos", flush=True)
-    if not standings:
-        print("[scraper] WARN: standings vacío — usando fallback", file=sys.stderr)
-
-    estadisticas_raw = parse_estadisticas(wt)
+    estadisticas_raw = parse_estadisticas(wt, season)
     print(f"[scraper] Goleadores: {len(estadisticas_raw['goleadores'])}", flush=True)
     print(f"[scraper] Asistencias: {len(estadisticas_raw['asistencias'])}", flush=True)
 
@@ -532,7 +576,7 @@ def main():
         "vallas_invictas": [],  # no está en Wikipedia, fallback en HTML
     }
 
-    competiciones = build_competiciones(standings, wt)
+    competiciones = build_competiciones(standings, wt, season)
     recent_results = extract_results(wt)
 
     # Build the final data.json structure
@@ -541,19 +585,20 @@ def main():
             "standings": standings,
             "recent_results": recent_results,
             "next_match": {
-                "home_code": "UCH", "away_code": "EVE",
-                "home_name": "U. de Chile", "away_name": "Everton",
-                "time": "18:00", "venue": "Estadio Nacional",
-                "status": "PRÓXIMO PARTIDO",
-                "competition": "Liga de Primera 2026",
+                # La app lo reemplaza en vivo con ESPN; esto solo se ve si ESPN no responde.
+                "home_code": "UCH", "away_code": "",
+                "home_name": "U. de Chile", "away_name": "Por definir",
+                "time": "—", "venue": "Sin partidos programados",
+                "status": "SIN PARTIDOS",
+                "competition": f"Liga de Primera {season}",
             },
         },
         "competiciones": competiciones,
         "estadisticas": estadisticas,
         "meta": {
             "ultima_actualizacion": datetime.now(timezone.utc).isoformat(),
-            "fuente": "Wikipedia (CC BY-SA) — https://es.wikipedia.org/wiki/Liga_de_Primera_2026",
-            "temporada": "2026",
+            "fuente": f"Wikipedia (CC BY-SA) — https://es.wikipedia.org/wiki/Liga_de_Primera_{season}",
+            "temporada": str(season),
         },
     }
 
